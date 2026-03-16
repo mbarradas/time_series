@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time-Series Forecasting Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+
+<body>
+    <div class="blob shape1"></div>
+    <div class="blob shape2"></div>
+
+    <div class="container">
+        <header>
+            <h1>forecast<span class="highlight">.ai</span></h1>
+            <p>Advanced Time-Series Modeling Engine</p>
+            <a href="http://127.0.0.1:5001" target="_blank"
+                style="display: inline-block; margin-top: 10px; color: var(--accent); text-decoration: none; font-size: 0.9rem;">
+                ↗ Open MLflow Dashboard
+            </a>
+        </header>
+
+        <main class="dashboard">
+            <aside class="sidebar glass">
+                <h2>Configuration</h2>
+                <form id="forecast-form">
+                    <div class="form-group">
+                        <label for="file">Upload Dataset (CSV/Excel/JSON)</label>
+                        <div class="file-drop-area">
+                            <span class="file-msg">Drag & Drop or Click to Upload</span>
+                            <input type="file" id="file" name="file" accept=".csv,.xlsx,.json" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="time_column">Time Column Name</label>
+                        <select id="time_column" name="time_column" required>
+                            <option value="" disabled selected>Upload a file first...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="value_column">Value Column Name</label>
+                        <select id="value_column" name="value_column" required>
+                            <option value="" disabled selected>Upload a file first...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="covariate_columns">Exogenous Variables (Covariates) <span
+                                style="font-size: 0.75rem; font-weight: normal; color: var(--text-secondary);">(Optional)
+                                Hold Ctrl/Cmd to select multiple</span></label>
+                        <select id="covariate_columns" name="covariate_columns[]" multiple size="4"
+                            style="height: auto;">
+                            <option value="" disabled>Upload a file first...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Forecasting Models (Select multiple)</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-label"><input type="checkbox" name="models[]" value="prophet"
+                                    checked> Prophet</label>
+                            <label class="checkbox-label"><input type="checkbox" name="models[]" value="arima">
+                                ARIMA</label>
+                            <label class="checkbox-label"><input type="checkbox" name="models[]"
+                                    value="exponential smoothing"> Exponential Smoothing</label>
+                            <label class="checkbox-label"><input type="checkbox" name="models[]" value="lightgbm">
+                                LightGBM</label>
+                            <label class="checkbox-label"><input type="checkbox" name="models[]" value="nbeats">
+                                N-BEATS</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <details
+                            style="background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.5rem 1rem;">
+                            <summary
+                                style="cursor: pointer; font-size: 0.95rem; color: var(--text-primary); font-weight: 500;">
+                                Advanced Options & Tuning</summary>
+                            <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.8rem;">
+                                <div>
+                                    <label class="checkbox-label" style="font-size: 0.85rem; color: var(--accent);">
+                                        <input type="checkbox" name="auto_tune" id="auto_tune_checkbox">
+                                        Auto-Tune Parameters (AutoARIMA, GridSearch)
+                                    </label>
+                                </div>
+                                <div style="display: flex; align-items: center;">
+                                    <label style="font-size: 0.8rem; margin-bottom: 0.2rem;">ARIMA (p, d, q)
+                                        comma-separated</label>
+                                    <span class="info-icon" tabindex="0">ⓘ
+                                        <div class="tooltip">
+                                            <strong>ARIMA Order Params</strong><br><br>
+                                            <strong>p:</strong> Autoregressive terms (past lags)<br>
+                                            <strong>d:</strong> Order of differencing (stationarity)<br>
+                                            <strong>q:</strong> Moving average terms<br><br>
+                                            <a href="https://unit8co.github.io/darts/generated_api/darts.models.forecasting.arima.html"
+                                                target="_blank" rel="noopener noreferrer">View Darts ARIMA Docs</a>
+                                        </div>
+                                    </span>
+                                </div>
+                                <div>
+                                    <input type="text" name="arima_pdq" placeholder="e.g. 1,1,1"
+                                        style="padding: 0.4rem;">
+                                </div>
+                                <div style="display: flex; align-items: center;">
+                                    <label style="font-size: 0.8rem; margin-bottom: 0.2rem;">Prophet Seasonality
+                                        Mode</label>
+                                    <span class="info-icon" tabindex="0">ⓘ
+                                        <div class="tooltip">
+                                            <strong>Seasonality Mode</strong><br><br>
+                                            <strong>Additive:</strong> Seasonal effects remain constant regardless of
+                                            the trend's magnitude.<br>
+                                            <strong>Multiplicative:</strong> Seasonal effects grow proportionally with
+                                            the trend.<br><br>
+                                            <a href="https://facebook.github.io/prophet/docs/multiplicative_seasonality.html"
+                                                target="_blank" rel="noopener noreferrer">View Prophet Docs</a>
+                                        </div>
+                                    </span>
+                                </div>
+                                <div>
+                                    <select name="prophet_seasonality" style="padding: 0.4rem;">
+                                        <option value="additive" selected>Additive</option>
+                                        <option value="multiplicative">Multiplicative</option>
+                                    </select>
+                                </div>
+                                <div style="display: flex; align-items: center;">
+                                    <label style="font-size: 0.8rem; margin-bottom: 0.2rem;">LightGBM Lags</label>
+                                    <span class="info-icon" tabindex="0">ⓘ
+                                        <div class="tooltip">
+                                            <strong>Lags Window</strong><br><br>
+                                            Determines how many past time steps (lags) the gradient boosting model will
+                                            use as features to predict the target horizon. Larger lag windows capture
+                                            deeper historical patterns but increase computation time.<br><br>
+                                            <a href="https://unit8co.github.io/darts/generated_api/darts.models.forecasting.lgbm.html"
+                                                target="_blank" rel="noopener noreferrer">View Darts LightGBM Docs</a>
+                                        </div>
+                                    </span>
+                                </div>
+                                <div>
+                                    <input type="number" name="lgbm_lags" placeholder="15" value="15"
+                                        style="padding: 0.4rem;">
+                                </div>
+                                <div style="display: flex; align-items: center;">
+                                    <label style="font-size: 0.8rem; margin-bottom: 0.2rem;">N-BEATS Epochs</label>
+                                    <span class="info-icon" tabindex="0">ⓘ
+                                        <div class="tooltip">
+                                            <strong>Training Epochs</strong><br><br>
+                                            The number of complete passes the neural network algorithm makes through the
+                                            training dataset. More epochs can improve accuracy but may lead to
+                                            overfitting on smaller datasets.<br><br>
+                                            <a href="https://unit8co.github.io/darts/generated_api/darts.models.forecasting.nbeats.html"
+                                                target="_blank" rel="noopener noreferrer">View Darts N-BEATS Docs</a>
+                                        </div>
+                                    </span>
+                                </div>
+                                <div>
+                                    <input type="number" name="nbeats_epochs" placeholder="10" value="10"
+                                        style="padding: 0.4rem;">
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="forecast_horizon">Forecast Horizon (steps)</label>
+                        <input type="number" id="forecast_horizon" name="forecast_horizon" value="30" min="1" max="365"
+                            required>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="checkbox-group" style="padding: 0.5rem 1rem;">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="run_backtest" id="run_backtest_checkbox">
+                                Run Backtest (Visual Validation)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-secondary" id="explore-btn">
+                            <span class="explore-btn-text">Explore Data</span>
+                            <div class="spinner loader" id="explore-loader" style="display: none;"></div>
+                        </button>
+                        <button type="submit" class="btn-primary" id="submit-btn">
+                            <span class="btn-text">Run Forecast</span>
+                            <div class="spinner loader" id="forecast-loader" style="display: none;"></div>
+                        </button>
+                    </div>
+
+                    <div id="error-message" class="error-msg hidden"></div>
+                </form>
+            </aside>
+
+            <section class="results glass">
+                <div class="tabs">
+                    <button class="tab-btn active" data-target="forecast-view">Forecast</button>
+                    <button class="tab-btn" data-target="explore-view">Explore</button>
+                </div>
+
+                <div id="forecast-view" class="tab-content active">
+                    <div class="chart-header">
+                        <h2>Forecast Results</h2>
+                        <div class="metrics" id="metrics-container" style="display: none;">
+                            <div class="metric-box">
+                                <span class="metric-label">MAPE</span>
+                                <span class="metric-value" id="mape-value">--</span>
+                            </div>
+                            <div class="metric-box">
+                                <span class="metric-label">RMSE</span>
+                                <span class="metric-value" id="rmse-value">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="chart" class="chart-container">
+                        <div class="empty-state" id="forecast-empty-state">
+                            Upload a dataset and run a model to see the forecast.
+                        </div>
+                    </div>
+
+                    <div id="pivot-container" style="display: none; margin-top: 2rem;">
+                        <div class="chart-header" style="justify-content: space-between;">
+                            <h2>Forecast Breakdown</h2>
+                            <div id="export-btn-container"></div>
+                        </div>
+                        <div class="tabs" id="pivot-tabs-header" style="margin-bottom: 1rem;">
+                            <!-- Tab buttons injected by JS -->
+                        </div>
+                        <div id="pivot-tables-wrapper">
+                            <!-- Tab contents injected by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div id="explore-view" class="tab-content hidden">
+                    <div class="explore-summary" id="explore-summary" style="display: none;">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <div class="explore-charts" id="explore-charts" style="display: none;">
+                        <div class="chart-header" style="margin-top: 2rem;">
+                            <h2>Aggregations</h2>
+                            <select id="agg-select" class="custom-select">
+                                <option value="daily">Daily</option>
+                                <option value="weekly" selected>Weekly</option>
+                                <option value="monthly">Monthly</option>
+                            </select>
+                        </div>
+                        <div id="agg-chart" class="chart-container" style="height: 350px;"></div>
+
+                        <div class="chart-header" style="margin-top: 2rem;">
+                            <h2>Seasonality & Decomposition</h2>
+                        </div>
+                        <div id="decomp-chart" class="chart-container" style="height: 600px; margin-bottom: 1.5rem;">
+                        </div>
+
+                        <div class="chart-header" style="margin-top: 2rem;">
+                            <h2>Residual Analysis (ACF & PACF)</h2>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div id="acf-chart" class="chart-container" style="height: 350px;"></div>
+                            <div id="pacf-chart" class="chart-container" style="height: 350px;"></div>
+                        </div>
+                    </div>
+
+                    <div class="empty-state" id="explore-empty-state">
+                        Upload a dataset and click "Explore Data" to see the analysis.
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>

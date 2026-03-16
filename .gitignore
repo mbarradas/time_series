@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.pyc
+mlruns/
+mlflow.db
+uploads/
+*.xlsx
+*.csv
+*.json
+!sample_data.csv
+!sample_data.json
+!sample_data.xlsx
+.DS_Store
